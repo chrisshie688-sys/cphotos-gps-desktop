@@ -1,0 +1,5 @@
+data/*.sqlite3*
+data/write-backups
+__pycache__
+*.pyc
+.DS_Store

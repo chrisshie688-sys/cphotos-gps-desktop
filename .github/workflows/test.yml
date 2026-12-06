@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Run unit tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libimage-exiftool-perl
+          python -m pip install -e .
+          python -m unittest discover -s tests -v
+      - name: Run workbench browser logic checks
+        run: |
+          for test in tests/*.cjs; do
+            echo "== $test"
+            node "$test" || exit 1
+          done

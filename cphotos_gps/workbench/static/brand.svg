@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="tile" x1="172" y1="102" x2="850" y2="964" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3478F6"/><stop offset="1" stop-color="#1749BC"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="625" y1="462" x2="757" y2="797" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C5FFF0"/><stop offset="1" stop-color="#72E5CD"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#tile)"/>
+  <rect x="65" y="65" width="894" height="894" rx="199" stroke="#FFFFFF" stroke-opacity=".15" stroke-width="2"/>
+  <g transform="rotate(-7 492 470)">
+    <rect x="242" y="278" width="504" height="388" rx="46" stroke="#FFFFFF" stroke-width="32"/>
+    <circle cx="365" cy="394" r="35" fill="#B5F7E7"/>
+    <path d="m259 603 148-143 115 113 74-73 132 127" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M686 449c-75 0-135 59-135 132 0 95 135 219 135 219s135-124 135-219c0-73-60-132-135-132Z" fill="#174DBE" stroke="#174DBE" stroke-width="40" stroke-linejoin="round"/>
+  <path d="M686 449c-75 0-135 59-135 132 0 95 135 219 135 219s135-124 135-219c0-73-60-132-135-132Z" fill="url(#pin)"/>
+  <circle cx="686" cy="581" r="49" fill="#1D54C5"/>
+</svg>

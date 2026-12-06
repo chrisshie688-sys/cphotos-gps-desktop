@@ -1,0 +1,46 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.venv/
+venv/
+.vendor/
+*.egg-info/
+
+# Runtime configuration and local secrets
+.env
+.env.*
+!.env.nas.example
+
+# Personal media indexes, thumbnails, logs, and transactional backups
+data/*
+!data/config-nas.example.json
+*.sqlite3
+*.sqlite3-*
+*.backup.jpg
+*.backup.jpeg
+
+# Local deployment bundles can contain a production database
+deploy/
+*.tar
+*.tar.gz
+
+# Reproducible desktop build artifacts; never commit bundled runtimes.
+build/
+dist/
+*.spec
+
+# Local operator audits and one-time maintenance helpers may contain private paths.
+reports/
+tools/audit_trip_duplicates.py
+tools/finalize_trip_duplicate_audit.py
+tools/refine_trip_duplicate_audit.py
+tools/remove_deleted_trip_index.py
+tools/summarize_trip_duplicate_audit.py
+tools/trip_audit_contact_sheet.py
+
+# Personal Claude Code files and agent worktrees
+CLAUDE.local.md
+.claude/worktrees/
+.claude/settings.local.json

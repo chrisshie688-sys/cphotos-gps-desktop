@@ -1,0 +1,13 @@
+services:
+  cphotos-gps:
+    build: .
+    container_name: cphotos-gps
+    restart: unless-stopped
+    user: "${CPHOTOS_UID:-1000}:${CPHOTOS_GID:-100}"
+    ports:
+      - "${CPHOTOS_BIND_IP:-0.0.0.0}:${CPHOTOS_PORT:-8765}:8765"
+    volumes:
+      - ./data:/app/data
+      - "${CAMERA_HOST_PATH:?Set CAMERA_HOST_PATH}:/media/camera:rw"
+      - "${PHONE_HOST_PATH:?Set PHONE_HOST_PATH}:/media/phone:ro"
+    command: ["--config", "/app/data/config-nas.json", "serve"]

@@ -1,0 +1,21 @@
+{
+  "database_path": "cphotos-gps-production.sqlite3",
+  "exiftool_path": "/usr/bin/exiftool",
+  "bind": "0.0.0.0",
+  "port": 8765,
+  "inventory_batch_size": 250,
+  "metadata_batch_size": 100,
+  "enable_writes": true,
+  "roots": [
+    {
+      "label": "專業相機相片",
+      "path": "/media/camera",
+      "role_hint": "camera"
+    },
+    {
+      "label": "手機備份",
+      "path": "/media/phone",
+      "role_hint": "phone"
+    }
+  ]
+}

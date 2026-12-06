@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>CPhotos GPS 工作台</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要內容</a>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 4.5A2.5 2.5 0 1 1 9.5 9 2.5 2.5 0 0 1 12 6.5Z" /></svg>
+        </span>
+        <div><strong>CPhotos GPS</strong><span>本機媒體地理資料工作台</span></div>
+      </div>
+      <div class="phase-pill neutral" id="phase-pill" role="status" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span id="phase-label">正在確認狀態</span></div>
+    </header>
+
+    <div class="shell">
+      <nav class="sidebar" aria-label="主要功能">
+        <button class="nav-item active" id="nav-inventory" data-view="inventory" aria-label="資料庫" aria-current="page">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v4H4V5Zm0 6h16v4H4v-4Zm0 6h16v2H4v-2Z" /></svg>
+          <span>資料庫</span><b id="nav-inventory-state" aria-hidden="true">1</b>
+        </button>
+        <button class="nav-item locked" id="nav-matching" data-view="matching" aria-label="GPS 作業" disabled>
+          <svg viewBox="0 0 24 24"><path d="M7 7h4v2H7v8h8v-4h2v6H5V7h2Zm5-2h7v7h-2V8.41l-6.3 6.3-1.4-1.42L15.58 7H12V5Z" /></svg>
+          <span>GPS 作業</span><b id="nav-matching-state" aria-hidden="true">2</b>
+        </button>
+        <button class="nav-item locked" id="nav-manual" data-view="manual" aria-label="人工地圖" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 4.5A2.5 2.5 0 1 1 9.5 9 2.5 2.5 0 0 1 12 6.5Z" /></svg>
+          <span>人工地圖</span><b id="nav-manual-state" aria-hidden="true">3</b>
+        </button>
+        <div class="safety-note" id="sidebar-status-note" role="status">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Zm-1 15-4-4 1.41-1.41L11 14.17l4.59-4.58L17 11l-6 6Z" /></svg>
+          <div><strong id="sidebar-status-title">正在確認作業狀態</strong><span id="sidebar-status-caption">尚未執行任何動作。</span></div>
+        </div>
+      </nav>
+
+      <main id="main">
+        <div class="view" id="inventory-view">
+        <section class="page-heading">
+          <div><p class="eyebrow">INVENTORY DATABASE</p><h1>先把每一個檔案看清楚</h1><p>完整索引時間、裝置、GPS 與截圖標記；完成且對帳一致後，才解鎖配對。</p></div>
+          <div class="db-health" id="db-health"><span class="status-dot neutral"></span><div><small>資料庫狀態</small><strong>載入中</strong></div></div>
+        </section>
+
+        <section class="metrics" aria-label="資料庫摘要">
+          <article><span>已列舉檔案</span><strong id="metric-files">—</strong><small id="metric-indexed">等待資料</small></article>
+          <article><span>含 GPS</span><strong id="metric-gps">—</strong><small>手機照片與影片皆計入</small></article>
+          <article><span>確定截圖</span><strong id="metric-screenshots">—</strong><small>自動配對永久排除</small></article>
+          <article><span>需查核</span><strong id="metric-review">—</strong><small>不會自動處理</small></article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2>資料來源</h2><p>一次只掃描一個來源，降低 NAS 與網路負載。重跑會跳過未變更檔案。</p></div><div class="panel-actions"><button id="scan-all" class="button primary">依序掃描全部來源</button><button id="cancel-scan" class="button danger hidden">停止掃描</button></div></div>
+          <div id="scan-banner" class="scan-banner hidden" role="status" aria-live="polite">
+            <div><span class="spinner" aria-hidden="true"></span><strong id="scan-title">正在準備</strong><span id="scan-detail"></span></div>
+            <div class="progress-track"><span id="scan-progress"></span></div>
+          </div>
+          <div id="root-list" class="root-list"><div class="skeleton"></div><div class="skeleton"></div></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head table-head">
+            <div><h2>索引明細</h2><p>此清單直接由 SQLite 分頁讀取，不會把十萬筆資料塞進瀏覽器。</p></div>
+            <div class="filters">
+              <label><span class="sr-only">狀態</span><select id="status-filter"><option value="">全部狀態</option><option value="indexed">已索引</option><option value="pending">待索引</option><option value="unreadable">無法讀取</option><option value="unsupported">非媒體</option><option value="excluded">已排除</option><option value="missing">已移除</option></select></label>
+              <label class="search"><svg viewBox="0 0 24 24"><path d="m20.7 19.3-4.2-4.2a7 7 0 1 0-1.4 1.4l4.2 4.2 1.4-1.4ZM5 11a6 6 0 1 1 12 0 6 6 0 0 1-12 0Z" /></svg><span class="sr-only">搜尋路徑或裝置</span><input id="search-input" type="search" placeholder="搜尋路徑、品牌或型號" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>來源／路徑</th><th>類型</th><th>裝置</th><th>拍攝時間</th><th>GPS</th><th>截圖</th><th>狀態</th></tr></thead><tbody id="media-body"><tr><td colspan="7" class="empty">載入中…</td></tr></tbody></table>
+          </div>
+          <div class="pagination"><span id="media-count">—</span><div><button id="prev-page" class="icon-button" aria-label="上一頁">‹</button><button id="next-page" class="icon-button" aria-label="下一頁">›</button></div></div>
+        </section>
+
+        <section class="gate-panel" id="matching-gate">
+          <div><span class="gate-number">02</span><div><h2>下一階段：自動配對預覽</h2><p>完整資料庫必須沒有 pending，所有來源完成掃描且對帳一致。配對只產生建議，不會自動寫入。</p></div></div>
+          <button id="open-matching" class="button" disabled>尚未解鎖</button>
+        </section>
+        </div>
+
+        <div class="view hidden" id="matching-view">
+          <section class="page-heading">
+            <div><p class="eyebrow" id="match-eyebrow">GPS WORKFLOW</p><h1 id="match-page-title">GPS 配對與寫入</h1><p id="match-page-description">正在讀取目前作業狀態。</p></div>
+            <div class="db-health" id="match-health"><span class="status-dot neutral"></span><div><small>整體狀態</small><strong>載入中</strong></div></div>
+          </section>
+
+          <section class="metrics" aria-label="配對資料摘要">
+            <article><span id="match-targets-label">相機 JPEG 目標</span><strong id="match-targets">—</strong><small id="match-targets-caption">無 GPS、非截圖、具有時間</small></article>
+            <article><span>手機 GPS 錨點</span><strong id="match-anchors">—</strong><small>照片與影片，依中繼資料辨識</small></article>
+            <article><span id="match-suggested-label">同日建議</span><strong id="match-suggested">—</strong><small id="match-window-caption">只使用相同拍攝日期</small></article>
+            <article><span id="match-outside-label">當日無 GPS</span><strong id="match-outside">—</strong><small id="match-outside-caption">保持不動，不跨日借用位置</small></article>
+          </section>
+
+          <section class="safety-strip neutral" id="result-strip" role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Zm-1 15-4-4 1.41-1.41L11 14.17l4.59-4.58L17 11l-6 6Z" /></svg>
+            <div><strong id="result-strip-title">尚未寫入照片</strong><span id="write-status-caption">配對預覽不會修改照片。</span></div>
+          </section>
+
+          <section class="panel write-panel hidden" id="write-panel" aria-labelledby="write-panel-title">
+            <div class="panel-head write-panel-head">
+              <div><h2 id="write-panel-title">在 NAS 端批次寫入 GPS</h2><p id="write-panel-description">逐張暫存原檔、寫入、驗證；成功立即清除暫存，失敗則還原並停止。</p></div>
+              <button id="start-write" class="button write-action">開始寫入</button>
+            </div>
+            <div id="write-progress-panel" class="write-progress hidden" role="status" aria-live="polite">
+              <div class="write-progress-head">
+                <strong id="write-progress-title">正在準備寫入</strong>
+                <span id="write-progress-count">0／0</span>
+              </div>
+              <div id="write-progress-track" class="progress-track determinate" role="progressbar" aria-label="GPS 寫入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="write-progress-bar"></span></div>
+              <div class="write-progress-grid">
+                <div><span id="write-rate-label">處理速度</span><strong id="write-rate">正在估算</strong></div>
+                <div><span id="write-eta-label">預估剩餘</span><strong id="write-eta">正在估算</strong></div>
+                <div><span id="write-completion-label">預計完成</span><strong id="write-completion">正在估算</strong></div>
+                <div><span id="write-current-label">目前檔案</span><strong id="write-current">正在準備</strong></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head match-control-head">
+              <div><h2 id="match-control-title">建立同日最近位置預覽</h2><p id="match-control-description">以相機 JPEG 為目標，先依本地拍攝日期分組，再從當天手機 GPS 時間軸找最近一筆。</p></div>
+              <div class="match-controls">
+                <button id="build-preview" class="button primary">建立配對預覽</button>
+                <button id="open-inventory-from-match" class="button hidden">前往資料庫</button>
+              </div>
+            </div>
+            <div id="match-banner" class="scan-banner hidden" role="status" aria-live="polite">
+              <div><span class="spinner" aria-hidden="true"></span><strong>正在計算最近位置</strong><span id="match-progress-detail"></span></div>
+              <div class="progress-track"><span></span></div>
+            </div>
+            <div class="coverage-grid" aria-label="時間範圍涵蓋率">
+              <article><span>60 分鐘內</span><strong id="coverage-60">—</strong><small id="coverage-60-rate">尚未計算</small></article>
+              <article><span>3 小時內</span><strong id="coverage-180">—</strong><small id="coverage-180-rate">尚未計算</small></article>
+              <article><span>6 小時內</span><strong id="coverage-360">—</strong><small id="coverage-360-rate">同日建議中的時間差</small></article>
+              <article class="recommended"><span>同日可配對</span><strong id="coverage-same-day">—</strong><small id="coverage-same-day-rate">目前建議基準</small></article>
+            </div>
+          </section>
+
+          <details class="panel preview-panel history-details" id="match-history" open>
+            <summary class="history-summary"><span><strong>照片配對紀錄</strong><small id="history-summary-caption">查看縮圖、時間差與 GPS 來源</small></span><b id="history-summary-count">—</b></summary>
+            <div class="history-content">
+            <div class="panel-head table-head">
+              <div><h2>照片配對預覽</h2><p>每頁 24 組；只有捲進畫面的卡片才讀縮圖，快取只放在這台 Mac，不預先處理整個相簿。</p></div>
+              <div class="filters">
+                <label><span class="sr-only">配對狀態</span><select id="match-state-filter"><option value="suggested" selected>同日建議</option><option value="no_same_day_anchor">當日無 GPS</option><option value="">全部狀態</option></select></label>
+                <label class="search"><svg viewBox="0 0 24 24"><path d="m20.7 19.3-4.2-4.2a7 7 0 1 0-1.4 1.4l4.2 4.2 1.4-1.4ZM5 11a6 6 0 1 1 12 0 6 6 0 0 1-12 0Z" /></svg><span class="sr-only">搜尋配對路徑</span><input id="match-search-input" type="search" placeholder="搜尋相機或手機檔案路徑" /></label>
+              </div>
+            </div>
+            <div id="match-gallery" class="match-gallery" aria-live="polite">
+              <div class="gallery-empty">按下「建立配對預覽」後顯示照片</div>
+            </div>
+            <div class="pagination"><span id="match-count">尚無預覽</span><div><button id="match-prev-page" class="icon-button" aria-label="上一頁">‹</button><button id="match-next-page" class="icon-button" aria-label="下一頁">›</button></div></div>
+            <details class="technical-details">
+              <summary>查看完整資料表</summary>
+              <div class="table-wrap match-table-wrap">
+                <table><thead><tr><th>相機 JPEG</th><th>拍攝時間</th><th>最近手機照片／影片</th><th>相差時間</th><th>位置</th><th>狀態</th></tr></thead><tbody id="match-body"><tr><td colspan="6" class="empty">尚無配對資料</td></tr></tbody></table>
+              </div>
+            </details>
+            </div>
+          </details>
+
+          <section class="next-step-panel hidden" id="next-step-panel">
+            <div><h2>之後加入新照片時</h2><p>回到資料庫重新掃描，再建立新的配對。已經含 GPS 的 JPEG 會自動略過，不會重複寫入；ARW 仍保持不動。</p></div>
+            <button id="next-step-inventory" class="button">前往資料庫</button>
+          </section>
+        </div>
+
+        <div class="view hidden" id="manual-view">
+          <section class="page-heading manual-heading">
+            <div><h1>用相簿方式補齊位置</h1></div>
+            <div class="db-health"><span class="status-dot good"></span><div><small>人工草稿</small><strong id="manual-draft-count">0 張</strong></div></div>
+          </section>
+
+          <details class="panel manual-batch-panel" id="manual-batch-panel" aria-labelledby="manual-batch-title">
+            <summary class="manual-batch-summary">
+              <div><span class="summary-kicker">草稿與寫入</span><h2 id="manual-batch-title">草稿批次</h2><p id="manual-batch-summary-text">正在讀取草稿摘要…</p></div>
+              <div class="manual-batch-summary-actions"><span class="batch-environment" id="manual-write-environment">正在確認寫入環境</span><span class="summary-toggle" aria-hidden="true"></span></div>
+            </summary>
+            <div class="manual-batch-body">
+              <div class="manual-execution-guide" id="manual-execution-guide" role="status">
+                <div><strong id="manual-execution-title">正在確認實際寫入方式</strong><span id="manual-execution-caption">草稿不會自動修改照片。</span></div>
+                <button id="schedule-all-manual" class="button write-action" type="button" disabled>排程全部草稿</button>
+              </div>
+              <div id="manual-batch-list" class="manual-batch-list" aria-live="polite"><div class="batch-empty">正在讀取草稿批次…</div></div>
+            </div>
+          </details>
+
+          <div class="manual-workspace">
+            <section class="manual-library panel" aria-labelledby="manual-library-title">
+              <div class="panel-head manual-toolbar">
+                <div><h2 id="manual-library-title">相機資料夾</h2><p>像 Finder 一樣逐層找旅行資料夾；相鄰照片使用不同 GPS 時，位置標籤會自動換色。</p></div>
+                <div class="manual-filters">
+                  <label><span class="sr-only">顯示 GPS 狀態</span><select id="manual-gps-filter"><option value="all" selected>顯示全部照片</option><option value="missing">只看尚無 GPS</option><option value="draft">只看已有草稿</option><option value="has">只看已有 GPS</option></select></label>
+                  <label class="search"><svg viewBox="0 0 24 24"><path d="m20.7 19.3-4.2-4.2a7 7 0 1 0-1.4 1.4l4.2 4.2 1.4-1.4ZM5 11a6 6 0 1 1 12 0 6 6 0 0 1-12 0Z" /></svg><span class="sr-only">搜尋資料夾或照片</span><input id="manual-search" type="search" placeholder="搜尋資料夾或檔名" /></label>
+                </div>
+              </div>
+              <div class="finder-browser">
+                <aside class="finder-sidebar" aria-label="相機資料夾層級">
+                  <div class="finder-sidebar-head"><div><strong>資料夾層級</strong><small>依 NAS 實際路徑排列</small></div><span id="manual-folder-count">—</span></div>
+                  <div class="folder-root" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3V5Z" /></svg><span><strong>相片</strong><small>最上層來源</small></span></div>
+                  <div class="folder-tree-legend" aria-hidden="true"><span><i class="parent"></i>母資料夾</span><span><i class="child"></i>子資料夾</span></div>
+                  <div id="manual-folder-tree" class="folder-tree" role="tree" aria-label="相片資料夾樹狀層級"><div class="folder-empty">正在讀取資料夾…</div></div>
+                </aside>
+                <div class="finder-content">
+                  <div class="finder-location">
+                    <div><span class="finder-current-label">目前資料夾</span><div id="manual-breadcrumb" class="folder-breadcrumb">尚未選擇資料夾</div><span id="manual-count">—</span></div>
+                    <button id="manual-select-folder" class="button primary" disabled>全選此資料夾照片</button>
+                  </div>
+                  <div class="selection-toolbar" aria-live="polite">
+                    <strong id="manual-selection-count">尚未選取</strong>
+                    <button id="manual-clear-selection" class="button" disabled>取消選取</button>
+                  </div>
+                  <div id="manual-gallery" class="manual-gallery" aria-live="polite"><div class="gallery-empty">請先從左側打開旅行資料夾</div></div>
+                </div>
+              </div>
+            </section>
+
+            <aside class="map-inspector panel" aria-labelledby="map-inspector-title">
+              <div class="panel-head inspector-head">
+                <div><h2 id="map-inspector-title">位置</h2><p>先確認照片，再指定要套用的地點</p></div>
+              </div>
+              <div class="map-inspector-body" id="map-inspector-body">
+                <section class="inspector-step current-photo-step" aria-labelledby="current-photo-step-title">
+                  <div class="inspector-step-head"><span>1</span><div><strong id="current-photo-step-title">目前照片</strong><small>點縮圖只會預覽，不會改變待套用位置</small></div></div>
+                  <figure class="active-photo-preview is-empty" id="active-photo-preview" aria-live="polite">
+                    <div class="active-photo-preview-media">
+                      <img id="active-photo-preview-image" class="hidden" alt="" decoding="async" />
+                      <div id="active-photo-preview-empty" class="active-photo-preview-message">從左側點選一張照片</div>
+                      <div id="active-photo-preview-loading" class="active-photo-preview-message hidden">正在載入預覽…</div>
+                    </div>
+                    <figcaption><strong id="active-photo-preview-name">尚未選取照片</strong><span id="active-photo-preview-time">—</span></figcaption>
+                  </figure>
+                  <div class="active-photo-location" id="active-photo-location" role="status" aria-live="polite">
+                    <div><span>照片目前位置</span><strong id="active-photo-place">尚未選取照片</strong><small id="active-photo-coordinates">—</small></div>
+                    <button id="copy-active-gps" class="button" type="button" disabled>複製 GPS</button>
+                  </div>
+                </section>
+                <section class="inspector-step destination-step" aria-labelledby="destination-step-title">
+                  <div class="inspector-step-head"><span>2</span><div><strong id="destination-step-title">要套用的位置</strong><small>搜尋地名、點地圖，或從上方照片複製</small></div></div>
+                  <form id="address-search-form" class="address-search">
+                    <label class="sr-only" for="address-search">搜尋地址或地標</label>
+                    <div><input id="address-search" type="search" autocomplete="street-address" placeholder="搜尋城市、地址或地標" /><button class="button" type="submit">搜尋</button></div>
+                    <div id="address-results" class="address-results hidden" role="listbox" aria-label="地址搜尋結果"></div>
+                  </form>
+                  <section id="manual-destination" class="manual-destination empty" aria-live="polite">
+                    <div><span>目前目的地</span><strong id="manual-destination-label">尚未選擇</strong><small id="manual-destination-detail">選擇後仍可在地圖上微調</small></div>
+                    <div class="destination-actions"><button id="clear-manual-location" class="text-action hidden" type="button">清除</button></div>
+                  </section>
+                  <div id="map-picker" class="map-picker" role="application" aria-label="GPS 位置地圖；點擊設定標記，拖曳移動地圖，使用加減按鈕縮放" title="點地圖設定位置；拖曳移動；使用 ＋／− 縮放">
+                    <div class="map-tiles" aria-hidden="true"></div>
+                    <button class="map-marker hidden" type="button" aria-label="目前 GPS 標記，可拖曳調整"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 4.5A2.5 2.5 0 1 1 9.5 9 2.5 2.5 0 0 1 12 6.5Z" /></svg></button>
+                    <div class="map-controls"><button type="button" aria-label="放大地圖">+</button><button type="button" aria-label="縮小地圖">−</button></div>
+                    <a class="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+                  </div>
+                  <p class="location-note">搜尋使用 OpenStreetMap；照片與檔名不會送出。原有 GPS 城市由本機 GeoNames 估算。</p>
+                </section>
+              </div>
+              <div class="draft-actions">
+                <div class="draft-action-copy"><span class="step-number">3</span><div><strong>套用到所選照片</strong><span id="draft-action-title">尚未選取照片</span></div></div>
+                <div class="draft-action-buttons"><button id="clear-manual-draft" class="button danger hidden" disabled>清除草稿</button><button id="apply-manual-draft" class="button primary" disabled>套用為草稿</button></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div id="preview-modal" class="preview-modal hidden" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+      <div class="preview-dialog">
+        <header class="preview-dialog-head">
+          <div><p>配對比較</p><h2 id="preview-modal-title">相機照片與手機 GPS 錨點</h2></div>
+          <button id="close-preview" class="preview-close" type="button" aria-label="關閉照片比較">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z" /></svg>
+          </button>
+        </header>
+        <div class="preview-compare">
+          <figure>
+            <div class="detail-media"><img id="detail-target-image" alt="相機 JPEG 大圖預覽" /></div>
+            <figcaption><strong id="detail-target-name">—</strong><span id="detail-target-time">—</span></figcaption>
+          </figure>
+          <figure>
+            <div class="detail-media"><img id="detail-anchor-image" alt="手機 GPS 錨點大圖預覽" /></div>
+            <figcaption><strong id="detail-anchor-name">—</strong><span id="detail-anchor-time">—</span></figcaption>
+          </figure>
+        </div>
+        <dl class="preview-facts">
+          <div><dt>相差時間</dt><dd id="detail-delta">—</dd></div>
+          <div><dt>GPS</dt><dd id="detail-gps">—</dd></div>
+          <div><dt>相機路徑</dt><dd id="detail-target-path">—</dd></div>
+          <div><dt>手機路徑</dt><dd id="detail-anchor-path">—</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div id="toast" class="toast hidden" role="alert"></div>
+  </body>
+</html>

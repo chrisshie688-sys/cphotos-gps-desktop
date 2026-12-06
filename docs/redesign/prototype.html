@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CPhotos GPS · 新版互動原型</title>
+  <link rel="stylesheet" href="prototype.css?v=whole-library">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 7H6l4-4M4 17h14l-4 4M20 7l-4 4M4 17l4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5h7l2 3h9v12H3Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+</defs></svg>
+<div class="prototype-note">設計預覽 <span>示例資料・不連接照片庫・所有寫入均為模擬</span><button id="reset">重置示例</button></div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="#library"><span class="brand-icon"><svg><use href="#i-pin"/></svg></span><span>CPhotos<small>GPS 工作台</small></span></a>
+    <nav aria-label="主要功能">
+      <a href="#library" data-page="library"><svg><use href="#i-grid"/></svg>影像資料庫</a>
+      <a href="#sync" data-page="sync"><svg><use href="#i-sync"/></svg>GPS 自動同步</a>
+      <a href="#manual" data-page="manual"><svg><use href="#i-pin"/></svg>手動匹配</a>
+    </nav>
+    <div class="side-bottom"><span class="eyebrow">目前照片庫</span><strong>示例照片庫</strong><span>本機管理 · 無需 NAS</span><button id="connection-toggle" class="link-button">模擬來源離線</button></div>
+  </aside>
+  <main id="main">
+    <header class="app-header"><div id="breadcrumb">示例照片庫 / 影像資料庫</div><span class="connection" id="connection-label"><i></i>來源已連線</span></header>
+    <div id="offline" class="offline" hidden>示例來源暫時不可用。修改會保存在本機，來源恢復後自動繼續。<button id="reconnect">重新連線</button></div>
+    <section id="library" class="page page-scroll">
+      <div class="page-heading"><div><p class="eyebrow">你的照片，由你管理</p><h1>影像資料庫</h1><p>加入電腦、外接硬碟或共享資料夾，開始整理位置。</p></div><button class="primary" id="add-folder"><svg><use href="#i-plus"/></svg>加入資料夾</button></div>
+      <div class="inventory-summary"><div><span>可管理影像</span><strong>2,400<small>張</small></strong></div><div><span>已有 GPS</span><strong>920<small>張</small></strong></div><div><span>符合自動補齊條件</span><strong>1,200<small>張</small></strong></div><button id="exclusions" class="link-button">排除項目 280 張 ↗</button></div>
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="模擬拖放資料夾"><span class="drop-icon"><svg><use href="#i-folder"/></svg></span><strong>將資料夾拖到這裡</strong><p>本機磁碟，或 Finder／檔案總管已連接的共享資料夾</p><span class="caption">此原型僅示範名稱；正式 App 才會讀取實際路徑。</span></div>
+      <div class="section-heading"><h2>資料來源</h2><button class="quiet" id="refresh-index">更新索引</button></div>
+      <div class="source-table" id="sources"></div>
+      <div class="next-actions"><a href="#sync"><svg><use href="#i-sync"/></svg><div><strong>用拍攝時間補上位置</strong><span>查看多少影像可以自動配對</span></div><b>→</b></a><a href="#manual"><svg><use href="#i-pin"/></svg><div><strong>自己挑選精確地點</strong><span>像 Finder 一樣，整個資料夾批量套用</span></div><b>→</b></a></div>
+    </section>
+    <section id="sync" class="page page-scroll" hidden>
+      <div class="page-heading"><div><p class="eyebrow">讓拍攝時間串起旅程</p><h1>GPS 自動同步</h1></div></div>
+      <div class="sync-layout"><div class="rules card"><h2>配對規則</h2><p class="matching-scope">依拍攝時間比對整個資料庫，以已有 GPS 的照片為參考，替沒有 GPS 的照片找出時間最近的位置。</p><div class="range-title"><label for="hours">前後時間範圍</label><span><input id="hours" type="number" min="0.25" max="24" step="0.25" value="3" aria-label="小時數">小時</span></div><input id="hours-range" type="range" min="0.25" max="24" step="0.25" value="3" aria-label="調整小時數"><div class="presets"><button data-hours="1">1 小時</button><button data-hours="3">3 小時</button><button data-hours="6">6 小時</button><button data-hours="12">12 小時</button></div><label class="check-label"><input id="same-day" type="checkbox" checked>僅限同一拍攝日</label><div class="rule-note">只補無 GPS，截圖自動略過。</div><details><summary>時間校正與規則</summary><p>此示例使用拍攝地當地時間。正式版支援每台裝置的時差校正，並保存原始時標。</p><p>本次自動補上的 GPS 不會再作為同一批的參考點。</p></details></div>
+      <div class="sync-result card"><span class="eyebrow">配對預覽 · 示例計算</span><div class="result-number"><strong id="match-percent">—</strong><span>的待補影像可配對</span></div><p id="match-count"></p><div class="coverage-track" aria-hidden="true"><span id="match-bar"></span></div><div class="result-facts"><div><strong id="matchable">—</strong><span>可配對</span></div><div><strong id="unmatched">—</strong><span>找不到參考</span></div><div><strong>1,200</strong><span>符合條件的待補目標</span></div></div><div class="coverage-caption" id="coverage-caption"></div><div class="result-footer"><span>找到座標不代表已寫入。</span><button class="primary" id="sync-write">寫入配對結果</button></div></div></div>
+      <div class="section-heading"><h2>配對例子</h2><span class="caption">示意縮圖・不使用私人照片</span></div><div id="match-examples" class="match-examples"></div>
+    </section>
+    <section id="manual" class="page manual-page" hidden>
+      <div class="manual-heading"><div><h1>手動匹配</h1><p>選照片、挑地點、修改。</p></div><span class="caption">示意縮圖與地圖</span></div>
+      <div class="manual-layout"><aside class="folder-pane" aria-label="資料夾"><div class="folder-title">旅行相簿</div><details open><summary><svg><use href="#i-folder"/></svg>2024</summary><div id="folder-list"></div></details></aside>
+      <div class="gallery-pane"><div class="gallery-toolbar"><div><strong id="folder-name"></strong><span id="selection-count" class="caption"></span></div><button id="select-folder" class="quiet">全選此資料夾</button></div><div class="gallery-filter"><label for="gps-filter" class="sr-only">GPS 狀態</label><select id="gps-filter"><option value="all">所有照片</option><option value="missing">尚無 GPS</option><option value="saving">正在儲存</option></select><button id="clear-selection" class="link-button">取消選取</button><span class="caption">Cmd/Ctrl 多選 · Shift 連選</span></div><div id="gallery" class="gallery" tabindex="0" aria-label="相簿，支援 Command 或 Control 加 A 全選資料夾"></div></div>
+      <aside class="inspector" aria-label="位置工作區"><div class="inspector-scroll"><div class="inspector-title"><h2>位置工作區</h2><span id="active-name" class="caption">先選一張照片</span></div><div id="active-preview" class="active-preview"></div><div class="current-location"><div><span class="caption">照片目前位置</span><strong id="current-place">尚未選取</strong></div><button id="copy-location" class="quiet" disabled>複製位置</button></div><div class="destination-section"><label for="place-search">要套用的地點</label><form id="search-form"><input id="place-search" type="search" placeholder="搜尋城市或地標" autocomplete="off"><button class="quiet">搜尋</button></form><div id="search-results"></div><button id="demo-map" class="demo-map" aria-label="示意地圖，點擊示範自訂位置"><svg viewBox="0 0 360 190" aria-hidden="true"><rect width="360" height="190" fill="#e9eeea"/><path d="M260 0 225 50 245 105 207 190H360V0Z" fill="#afd0de"/><path d="M0 30 150 60 235 15M-10 148 88 102 235 138M110 0 144 80 84 190M0 80 214 180" stroke="#fff" stroke-width="9" fill="none"/><path d="m180 0-20 190M0 175 218 65" stroke="#d7decf" stroke-width="3" fill="none"/><g fill="#cad3c8"><rect x="70" y="40" width="25" height="18" rx="3"/><rect x="185" y="90" width="18" height="25" rx="3"/><rect x="34" y="110" width="30" height="20" rx="3"/></g><circle cx="180" cy="95" r="21" fill="#fff" opacity=".65"/><path d="M193 89c0 10-13 23-13 23s-13-13-13-23a13 13 0 0 1 26 0" fill="#247064"/><circle cx="180" cy="89" r="4" fill="white"/></svg><span>互動示意地圖 · 非真實地圖服務</span></button><div class="destination-card"><span class="caption">準備套用的位置</span><strong id="destination-name">尚未選擇</strong><span id="destination-address">搜尋或從照片複製位置</span><button class="link-button" id="clear-destination">清除</button></div></div></div><div class="inspector-action"><span id="apply-summary">選取照片，再選擇地點</span><button id="apply-change" class="primary" disabled>修改位置</button></div></aside></div>
+    </section>
+    <footer class="job-bar" role="status" aria-live="polite"><span class="job-dot" aria-hidden="true"></span><span id="save-summary">所有變更已儲存</span></footer>
+  </main>
+</div>
+<dialog id="dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button id="close-dialog" class="quiet" aria-label="關閉對話框">關閉</button></div><div id="dialog-body"></div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="autosave-model.js"></script>
+<script src="prototype.js?v=whole-library"></script>
+</body></html>

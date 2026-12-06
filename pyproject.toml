@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cphotos-gps"
+dynamic = ["version"]
+description = "Local-first desktop tool for indexing, matching, and editing photo GPS metadata"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "certifi>=2025.1.31",
+    "geonamescache>=3.0.2,<4",
+    "opencc-python-reimplemented>=0.1.7,<1",
+    "Pillow>=10.4,<13",
+    "keyring>=25,<27",
+    "tzdata>=2025.2",
+]
+
+[project.scripts]
+cphotos-gps = "cphotos_gps.cli:main"
+cphotos-workbench = "cphotos_gps.workbench.server:main"
+
+[project.optional-dependencies]
+desktop = ["pywebview>=6,<7"]
+build = ["pyinstaller>=6,<7"]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["cphotos_gps*"]
+
+[tool.setuptools.package-data]
+cphotos_gps = ["static/*"]
+"cphotos_gps.workbench" = ["static/*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "cphotos_gps.__version__"}

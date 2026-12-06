@@ -1,0 +1,104 @@
+name: Desktop downloads
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mac
+            runner: macos-15
+          - name: PC
+            runner: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install build dependencies
+        run: python -m pip install -e '.[desktop,build]'
+      - name: Prepare verified ExifTool
+        run: python tools/prepare_exiftool.py
+      - name: Test source on target OS
+        env:
+          CPHOTOS_EXIFTOOL: ${{ github.workspace }}/build/exiftool/${{ matrix.name == 'PC' && 'exiftool.exe' || 'exiftool' }}
+        run: |
+          python -m unittest discover -s tests -v
+          for test in tests/*.cjs; do
+            echo "== $test"
+            node "$test" || exit 1
+          done
+      - name: Build native executable
+        run: python tools/build_desktop.py --exiftool-dir build/exiftool
+      - name: Verify actual packaged app
+        run: python tools/check_frozen_desktop.py
+      - name: Create download
+        run: python tools/package_desktop.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CPhotos-GPS-${{ matrix.name }}
+          path: dist/downloads/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-report-${{ matrix.name }}
+          path: build/desktop-smoke.json
+          if-no-files-found: ignore
+
+  release:
+    name: Prerelease
+    # Only a pushed version tag publishes, and only after both packages passed.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: CPhotos-GPS-*
+          path: downloads
+          merge-multiple: true
+      - name: Write checksums
+        working-directory: downloads
+        run: |
+          ls -l
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release notes from CHANGELOG
+        run: |
+          heading="## ${GITHUB_REF_NAME}"
+          awk -v heading="$heading" 'index($0, heading" ") == 1 || $0 == heading {found=1; next}
+            found && /^## / {exit} found {print}' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "CPhotos GPS ${GITHUB_REF_NAME}" > notes.md
+          cat notes.md
+      - name: Create GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" downloads/*.zip downloads/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag \
+            --title "CPhotos GPS ${GITHUB_REF_NAME}" --notes-file notes.md

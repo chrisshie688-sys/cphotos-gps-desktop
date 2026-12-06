@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CPhotos GPS</title><link rel="icon" href="/brand.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css"></head>
+<body><div class="app">
+<aside class="sidebar">
+<nav class="side-nav" aria-label="主要功能">
+<a href="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg>總覽</a>
+<a href="#sync"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自動補位置</a>
+<a href="#manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>手動補位置</a>
+<a href="#immich"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 2 3.5 3.5 0 0 1-.5 7z"/></svg>Immich 同步</a>
+</nav>
+<div class="side-group"><span>資料夾</span><button id="hide-done" class="link-button" type="button" aria-pressed="true" title="隱藏沒有缺位置照片的資料夾">顯示全部</button></div>
+<div id="folder-tree" class="folder-tree" role="tree" aria-label="照片來源與資料夾"></div>
+<div class="side-foot">
+<a class="settings-link" href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</a>
+<span id="app-version" class="workbench-version">載入中…</span>
+<a id="search-usage" class="sidebar-usage" href="#settings" hidden>Google 用量載入中…</a>
+</div>
+</aside>
+<main>
+<div id="error" class="error-banner" role="alert" hidden></div>
+
+<section id="library" class="page">
+<header class="toolbar"><h1>總覽</h1><span class="toolbar-spacer"></span><button id="scan">更新索引</button><button id="add-source" class="primary">加入資料夾…</button></header>
+<div class="page-body page-scroll">
+<div id="source-alerts" class="alerts"></div>
+<section class="card coverage-card" aria-label="位置覆蓋率">
+<div class="card-head"><h2>位置狀態</h2><span class="caption">共 <strong id="indexed">—</strong> 個檔案</span></div>
+<div class="coverage-bar" aria-hidden="true"><span id="cov-located" class="seg-ok"></span><span id="cov-missing" class="seg-warn"></span><span id="cov-ignored" class="seg-mute"></span></div>
+<div class="coverage-legend">
+<div class="legend ok"><strong id="located">—</strong><span>已有位置</span></div>
+<div class="legend warn"><strong id="jpeg-missing">—</strong><span>缺位置</span></div>
+<div class="legend mute"><strong id="ignored-total">—</strong><span>不需處理</span></div>
+</div>
+<details class="inventory-details"><summary>明細</summary>
+<p class="caption">不需處理：截圖 <strong id="screenshot-missing">—</strong> · 下載／來源未確認 <strong id="not-needed">—</strong> · 其他格式 <strong id="other-missing">—</strong></p>
+<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th scope="col">來源</th><th scope="col">已有位置</th><th scope="col">缺位置</th><th scope="col">截圖</th><th scope="col">下載／來源未確認</th><th scope="col">其他格式</th></tr></thead><tbody id="gps-source-breakdown"></tbody></table></div>
+<p id="gps-other-breakdown" class="caption"></p>
+<p class="caption">「缺位置」只計相機拍的 JPEG。重複檔案未合併。</p></details>
+</section>
+<h2 class="section-title">下一步</h2>
+<div class="next-steps">
+<a href="#sync" class="next-card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><strong>自動補位置</strong><span id="next-sync">借用時間相近照片的位置</span></div><b id="next-sync-count"></b></a>
+<a href="#manual" class="next-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><div><strong>手動補位置</strong><span id="next-manual">選照片，指定地點</span></div><b id="next-manual-count"></b></a>
+<a href="#immich" class="next-card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 2 3.5 3.5 0 0 1-.5 7z"/></svg><div><strong>同步 Immich</strong><span id="next-immich">更新 Immich 上的位置</span></div><b id="next-immich-count"></b></a>
+</div>
+<div class="section-heading"><h2 class="section-title">照片來源</h2></div>
+<div id="sources" class="source-table"></div>
+<section id="scan-progress" class="card scan-progress" aria-label="索引進度" hidden><div class="card-head"><strong id="scan-status" role="status"></strong><button id="stop-scan">停止</button></div><progress id="scan-meter" aria-label="索引完成比例" max="100"></progress><div class="scan-facts"><span id="scan-count"></span><span id="scan-eta"></span></div><p id="scan-path" class="caption"></p></section>
+<div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="選擇照片資料夾"><strong>加入資料夾</strong><span class="caption">照片留在原處，不上傳、不搬動。</span></div>
+<details class="path-form"><summary>輸入路徑</summary><form id="source-form"><label for="source-path" class="sr-only">資料夾完整路徑</label><input id="source-path" placeholder="資料夾完整路徑" required><button>加入</button></form></details>
+</div>
+</section>
+
+<section id="sync" class="page" hidden>
+<header class="toolbar"><h1>自動補位置</h1><span class="caption">借用時間相近照片的位置</span></header>
+<div class="page-body page-scroll">
+<div class="sync-layout">
+<section class="card rules">
+<h2>比對規則</h2>
+<svg class="timeline" viewBox="0 0 360 86" aria-label="規則示意：手機照片 14:02 有位置，相機照片 14:20 沒有位置，相差 18 分鐘，在範圍內就補上">
+<line x1="20" y1="52" x2="340" y2="52" stroke="#d1d1d6" stroke-width="2"/>
+<circle cx="90" cy="52" r="7" fill="#30b94d"/><text x="90" y="30" text-anchor="middle" font-size="11" fill="#1d1d1f">14:02 手機 · 有位置</text>
+<circle cx="250" cy="52" r="7" fill="#fff" stroke="#ff9f0a" stroke-width="2.5"/><text x="250" y="30" text-anchor="middle" font-size="11" fill="#1d1d1f">14:20 相機 · 無位置</text>
+<path d="M100 66 Q170 90 240 66" fill="none" stroke="#0a6fe8" stroke-width="1.5" stroke-dasharray="3 3"/><text x="170" y="84" text-anchor="middle" font-size="11" fill="#0a6fe8">相差 18 分鐘 → 補上同一位置</text>
+</svg>
+<div class="range-title"><label for="hours">時間差上限</label><span><input type="number" id="hours" value="3" min="0.25" max="24" step="0.25"> 小時</span></div>
+<input id="hour-slider" type="range" aria-label="調整小時數" min="0.25" max="24" step="0.25" value="3">
+<div class="presets" id="hour-presets"><button type="button" data-hours="1">1 小時</button><button type="button" data-hours="3">3 小時</button><button type="button" data-hours="6">6 小時</button><button type="button" data-hours="12">12 小時</button></div>
+<label class="switch-row"><span>限同一天</span><input id="same-day" type="checkbox" class="switch" checked></label>
+<p class="caption">只補相機拍的 JPEG。已有位置的照片不會改。</p>
+</section>
+<section class="card sync-result">
+<h3>可補上</h3>
+<div class="result-number"><strong id="match-matched">—</strong><span id="match-summary">索引完成後顯示</span></div>
+<div class="coverage-bar single" aria-hidden="true"><span id="match-bar" class="seg-ok"></span></div>
+<div class="row between"><span id="match-percent" class="caption"></span><span id="anchor-summary" class="caption"></span></div>
+<div class="result-footer"><span class="caption">按下後立即寫入照片</span><button id="sync-change" class="primary" disabled>補上位置</button></div>
+</section>
+</div>
+<h2 class="section-title">範例</h2>
+<div id="examples" class="match-examples"></div>
+</div>
+</section>
+
+<section id="manual" class="page manual-page" hidden>
+<header class="toolbar">
+<nav id="breadcrumb" class="breadcrumb" aria-label="目前資料夾"><span class="crumb current" id="folder-name">選擇資料夾</span></nav><span id="folder-path" class="sr-only"></span>
+<span class="toolbar-spacer"></span>
+<div id="filter-seg" class="segmented" role="radiogroup" aria-label="篩選"><button type="button" role="radio" data-filter="all" aria-checked="true">全部 <b id="count-all"></b></button><button type="button" role="radio" data-filter="missing" aria-checked="false">缺位置 <b id="count-missing"></b></button><button type="button" role="radio" data-filter="located" aria-checked="false">已有位置 <b id="count-located"></b></button></div>
+<button id="hide-non-gps" type="button" aria-pressed="true" title="截圖、下載圖與非 JPEG 不需補位置，預設隱藏" hidden>顯示截圖等 <b id="count-excluded">0</b> 張</button>
+<button id="select-all" disabled>全選</button>
+<button id="manual-scan" hidden>更新索引</button>
+</header>
+<div class="manual-layout">
+<div class="gallery-pane">
+<div id="source-recovery" class="source-recovery" role="status" hidden><strong id="source-recovery-title"></strong><p id="source-recovery-message"></p><code id="source-recovery-path"></code><div><button id="retry-sources">重新檢查</button><a href="#library">總覽 →</a></div></div>
+<div id="gallery" class="gallery" tabindex="0" aria-label="照片相簿"><div class="gallery-canvas" id="gallery-canvas"></div></div>
+<div class="gallery-foot"><strong id="selection-count"></strong><button id="clear-selection-foot" class="link-button" type="button" hidden>取消選取</button><span class="hint">拖曳框選 · 點日期選整天 · ⇧ 連選 · 空白鍵預覽</span><div id="tile-size" class="segmented mini" role="radiogroup" aria-label="縮圖大小"><button type="button" role="radio" data-dense="true" aria-checked="false">小</button><button type="button" role="radio" data-dense="false" aria-checked="true">大</button></div></div>
+</div>
+<aside class="inspector" aria-label="設定照片位置">
+<div class="inspector-heading"><h2 id="inspector-count">未選照片</h2><button id="clear-selection" class="link-button" type="button">取消選取</button></div>
+<section class="photo-context" aria-label="目前照片">
+<div class="photo-context-main"><div id="active-preview" class="active-preview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 6-6 4 4 3-3 5 5"/></svg></div><div class="photo-context-text"><strong id="active-name">先選照片</strong><span id="photo-context-note" class="caption">可一次選多張</span><div class="current-location"><span class="caption">位置</span><strong id="current-location">—</strong></div></div></div>
+<button id="copy-location" class="link-button use-photo-location" type="button" hidden disabled>用這張的位置</button>
+</section>
+<div class="map-stage">
+<form id="place-form" class="map-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label for="place-search" class="sr-only">搜尋地點</label><input id="place-search" placeholder="地點、地址或座標" autocomplete="off" required><button id="search-button" type="submit">搜尋</button></form>
+<div id="search-results" class="search-dropdown" aria-label="地點搜尋結果"></div>
+<p id="search-feedback" class="search-feedback" role="status" hidden></p>
+<div id="map-section" class="map-frame"><div id="map" class="map-picker" aria-label="位置地圖"><div class="map-tiles"></div><button class="map-marker hidden" aria-label="拖曳地點標記"></button><div class="map-controls"><button type="button" aria-label="放大地圖">＋</button><button type="button" aria-label="縮小地圖">−</button></div><a class="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div><span class="map-hint caption">點地圖設定位置</span></div>
+<section id="photo-map-section" class="embed-map" aria-label="照片目前位置" hidden><iframe id="photo-map" title="照片目前位置的 Google 地圖" referrerpolicy="no-referrer" allowfullscreen></iframe><div class="embed-caption"><span id="photo-map-coordinates" class="caption"></span><a id="photo-map-open" target="_blank" rel="noreferrer">在 Google Maps 開啟 ↗</a></div></section>
+<section id="search-map-section" class="embed-map" aria-label="搜尋地點" hidden><iframe id="search-map" title="搜尋地點的 Google 地圖" referrerpolicy="no-referrer" allowfullscreen></iframe><div class="embed-caption"><span id="search-map-caption" class="caption"></span><a id="search-map-open" target="_blank" rel="noreferrer">在 Google Maps 開啟 ↗</a></div></section>
+<p id="google-search-hint" class="caption" hidden>搜尋後，地圖顯示在這裡。</p>
+</div>
+<div class="inspector-action">
+<div id="destination-card" class="destination-card" data-ready="false"><div class="destination-heading"><span>新位置</span><button id="clear-destination" class="link-button" type="button" hidden>清除</button></div><strong id="destination">未選地點</strong><span id="destination-detail">搜尋，或點地圖。</span><span id="destination-coordinates" hidden></span><a id="google-attribution" class="google-attribution" href="https://www.google.com/maps" target="_blank" rel="noreferrer" translate="no" hidden>Google Maps</a></div>
+<span id="apply-summary" class="caption">先選照片</span><button id="change" class="primary" disabled>套用</button><p id="apply-feedback" class="caption" role="status" hidden></p>
+</div>
+</aside>
+</div>
+</section>
+
+<section id="immich" class="page" hidden>
+<header class="toolbar"><h1>Immich 同步</h1><span id="im-account" class="pill">尚未連線</span><span class="toolbar-spacer"></span><span class="caption">只更新經緯度</span></header>
+<div class="page-body page-scroll narrow">
+<nav class="card stepper" aria-label="進度">
+<div class="step" data-step="connect"><span class="n">1</span><div><strong>連線</strong><span class="caption" id="im-step-connect">尚未設定</span></div><span class="line"></span></div>
+<div class="step" data-step="map"><span class="n">2</span><div><strong>對應資料夾</strong><span class="caption" id="im-step-map">尚未對應</span></div><span class="line"></span></div>
+<div class="step" data-step="compare"><span class="n">3</span><div><strong>比對</strong><span class="caption" id="im-step-compare">尚未比對</span></div><span class="line"></span></div>
+<div class="step" data-step="sync"><span class="n">4</span><div><strong>同步</strong><span class="caption" id="im-step-sync">尚未開始</span></div></div>
+</nav>
+<section class="card immich-card" aria-label="比對結果">
+<div class="row top gap">
+<div><h3>待同步</h3><div class="result-number"><strong id="im-pending">—</strong><span>／ <span id="im-completed">—</span> 筆已寫入的位置</span></div></div>
+<div class="grow"><div class="coverage-bar single" aria-hidden="true"><span id="im-bar" class="seg-ok"></span></div><div class="row between"><span class="caption">已同步 <strong id="im-synced">—</strong></span><span id="im-progress" class="caption" role="status" aria-live="polite">請先完成連線設定</span></div></div>
+</div>
+<progress id="im-meter" max="100" value="0" aria-label="Immich 同步進度" hidden></progress>
+<div class="two-col">
+<div><h3>未同步原因</h3><table class="reasons"><tbody id="im-reasons"></tbody></table><details id="im-issues" hidden><summary>清單</summary><ul id="im-issue-list"></ul></details></div>
+<div><h3>同步方式</h3><ul class="caption plain"><li>只送經緯度，送出後讀回核對。</li><li>不重做縮圖或人臉辨識。</li><li>可隨時停止，下次接續。</li></ul></div>
+</div>
+<p id="im-result" class="caption"></p>
+<div class="result-footer"><span class="caption"></span><div class="row gap-s"><button id="im-preview">重新比對</button><button id="im-stop" hidden>停止</button><button id="im-sync" class="primary" disabled>同步到 Immich</button></div></div>
+</section>
+<details id="im-settings" class="card settings-row">
+<summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg><div class="grow"><strong>連線設定</strong><span id="im-settings-summary" class="caption">尚未設定 Immich 伺服器</span></div><span class="btn-like">編輯…</span></summary>
+<form id="im-form" class="form-grid">
+<label for="im-url">伺服器網址</label><input id="im-url" type="url" placeholder="http://192.168.1.10:2283" required autocomplete="url">
+<label for="im-key">API 金鑰</label><div><input id="im-key" type="password" placeholder="貼上 Immich API 金鑰" autocomplete="off"><p id="im-key-status" class="caption">金鑰只存入這台電腦的<span data-platform-text="credentialStore">鑰匙圈</span>。</p><p class="caption">在 Immich「帳號設定 → API 金鑰」建立，啟用 asset.read、asset.update、user.read。需要 Immich 3.2 以上。</p></div>
+<span class="form-label">資料夾對應</span><div><p class="caption">填 Immich 容器內的路徑。留白的來源不同步。</p><div id="im-mappings"></div></div>
+<span></span><div class="row gap-s"><button id="im-save" type="submit" class="primary">儲存</button><button id="im-test" type="button">測試連線</button><button id="im-remove" type="button">移除金鑰</button></div>
+<span></span><p id="im-feedback" class="caption" role="status" aria-live="polite"></p>
+</form></details>
+</div>
+</section>
+
+<section id="settings" class="page" hidden>
+<header class="toolbar"><h1>設定</h1></header>
+<div class="page-body page-scroll narrow settings-content">
+<h2 class="section-title">地點搜尋</h2>
+<p class="caption">只有按「搜尋」才會連線到搜尋服務。</p>
+<div class="group">
+<div class="provider-card group-row" id="free-provider-card"><span class="radio" aria-hidden="true"></span><div class="grow"><strong>OpenStreetMap</strong><span class="caption">免費，不需金鑰。可點地圖選位置。</span></div><span id="free-provider-badge" class="badge">使用中</span></div>
+<div class="provider-card group-row" id="google-provider-card"><span class="radio" aria-hidden="true"></span><div class="grow"><strong>Google 地址搜尋</strong><span id="search-provider" class="caption">用自己的 Google Maps Platform 金鑰。</span></div><span id="google-provider-badge" class="badge" hidden>使用中</span></div>
+<div class="group-row column">
+<form id="geocode-key-form" class="key-form"><label for="geocode-key" class="sr-only">Google API 金鑰</label><input id="geocode-key" type="password" autocomplete="off" spellcheck="false" placeholder="貼上 Google API 金鑰" aria-describedby="geocode-status" required><button id="geocode-save">儲存金鑰</button></form>
+<p id="geocode-status" class="caption">正在讀取設定…</p><p id="settings-feedback" class="settings-feedback" role="status" hidden></p>
+<div class="row gap-s"><button id="geocode-reconnect" type="button" hidden>使用已儲存的 Google 金鑰</button><button id="geocode-remove" class="link-button" type="button" hidden>移除金鑰，改用免費搜尋</button></div>
+<details class="settings-help"><summary>如何取得 Google 金鑰？</summary><ol><li>在 Google Cloud 專案啟用 Geocoding API 與帳單。</li><li>建立 API 金鑰，限制只能用 Geocoding API。</li><li>把金鑰貼在上方，並在 Cloud Console 設定用量配額。</li></ol><p class="caption">只有按「搜尋」才會送出請求。金鑰保存在這台電腦的<span data-platform-text="credentialStore">鑰匙圈</span>。</p><a href="https://developers.google.com/maps/documentation/geocoding/get-api-key" target="_blank" rel="noreferrer">Google 設定說明 ↗</a></details>
+</div>
+</div>
+<section id="google-usage" class="usage-panel" aria-labelledby="usage-title">
+<h2 class="section-title" id="usage-title">本月 Google 搜尋用量</h2>
+<div class="group">
+<div class="group-row column">
+<div class="row between"><span><strong id="usage-used">—</strong> <span class="caption">次 · 本機已記錄</span></span><span id="usage-period" class="caption">載入中…</span></div>
+<progress id="usage-meter" value="0" max="9000" aria-label="本月本機 Google 搜尋用量"></progress>
+<div class="row between"><span id="usage-message" class="caption" role="status">正在讀取本機紀錄…</span><span class="caption">尚餘 <strong id="usage-remaining">—</strong> 次</span></div>
+</div>
+<form id="usage-limit-form" class="group-row"><label for="usage-limit" class="grow">每月本機上限<span class="caption block">達上限即停止 Google 搜尋；可移除金鑰改用免費搜尋</span></label><input id="usage-limit" type="number" min="1" max="10000" step="1" value="9000" required aria-describedby="usage-limit-note"><span class="caption">次</span><button id="usage-limit-save">儲存</button></form>
+<p id="usage-limit-feedback" class="caption group-row" role="status" hidden></p>
+<div class="group-row column"><p id="usage-reset" class="caption"></p><p id="usage-limit-note" class="caption">Google 官方免費額度 10,000 次／月，同帳單帳戶共用。本機只計這台電腦的紀錄，不含其他裝置或程式。</p>
+<details class="usage-details"><summary>免費額度與統計範圍</summary>
+<p class="caption">Geocoding 每月免費 10,000 次；超過後第一級每 1,000 次 US$5（全球隨用隨付，2026-09-30 查核）。同一帳單帳戶下的所有專案共用，並非每把金鑰各有 10,000 次。</p>
+<p id="usage-started" class="caption"></p>
+<p class="caption">本機紀錄包含失敗及逾時請求，採保守計數；不代表 Google 的實際計費量。更換金鑰不會歸零。</p>
+<p class="caption">若同一帳單帳戶只有此專案使用 Geocoding，可在 Google Cloud 另設每日 300 次配額（31 天最多 9,300 次）。預算通知不會自動停止使用。</p>
+<div class="usage-links"><a href="https://console.cloud.google.com/google/maps-apis/quotas" target="_blank" rel="noreferrer">Google 用量與配額 ↗</a><a href="https://developers.google.com/maps/billing-and-pricing/pricing" target="_blank" rel="noreferrer">官方價目表 ↗</a></div>
+</details></div>
+</div>
+</section>
+</div>
+</section>
+
+<footer id="status-bar" class="status-bar" role="status" aria-live="polite"><span id="save-dot" class="dot"></span><span id="save-bar">無待寫入</span><progress id="save-meter" max="100" hidden></progress><button id="retry-failed" hidden>重試</button><button id="skip-failed" hidden>略過這張</button><span class="toolbar-spacer"></span><span id="connection">連接中</span></footer>
+</main>
+</div>
+<div id="quicklook" class="quicklook" hidden role="dialog" aria-label="照片預覽"><img id="quicklook-image" alt=""><video id="quicklook-video" controls playsinline preload="metadata" hidden></video><p id="quicklook-video-error" class="quicklook-error" role="alert" hidden>這部影片的格式無法在內嵌播放器播放（常見於 iPhone 的 HEVC 影片）。請用電腦上的影片播放程式開啟原檔。</p><div class="quicklook-caption"><strong id="quicklook-name"></strong><span id="quicklook-location"></span><span class="caption">空白鍵關閉 · ← → 切換</span></div></div>
+<script src="/platform.js"></script><script src="/map.js"></script><script src="/folders.js"></script><script src="/gallery.js"></script><script src="/immich.js"></script><script src="/app.js"></script></body></html>
